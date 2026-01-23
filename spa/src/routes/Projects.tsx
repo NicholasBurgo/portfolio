@@ -1,57 +1,60 @@
 import { useEffect, useRef, useState } from "react";
-import { Helmet } from "react-helmet-async";
-import ProjectModal from "../components/ProjectModal";
-import ImageViewer from "../components/ImageViewer";
 import { projectData, Project } from "../lib/projectData";
 
 export default function Projects() {
-  const [currentFilter, setCurrentFilter] = useState<string>("all");
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [visibleProjects, setVisibleProjects] = useState(4);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [imageViewerSrc, setImageViewerSrc] = useState<string | null>(null);
-  const [imageViewerIndex, setImageViewerIndex] = useState(0);
-  const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
-  const [imageViewerList, setImageViewerList] = useState<string[]>([]);
   const titleRef = useRef<HTMLHeadingElement>(null);
-
-  const filteredProjects =
-    currentFilter === "all"
-      ? projectData
-      : projectData.filter((p) => p.category === currentFilter);
+  const [titleLetters, setTitleLetters] = useState<HTMLSpanElement[]>([]);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   useEffect(() => {
-    const updateVisibleProjects = () => {
-      if (window.innerWidth <= 480) {
-        setVisibleProjects(1);
-      } else if (window.innerWidth <= 768) {
-        setVisibleProjects(2);
-      } else if (window.innerWidth <= 1200) {
-        setVisibleProjects(3);
-      } else {
-        setVisibleProjects(4);
-      }
-    };
+    // Initialize title with letter animation
+    const titleElement = titleRef.current;
+    if (!titleElement) return;
 
-    updateVisibleProjects();
-    window.addEventListener("resize", updateVisibleProjects);
-    return () => window.removeEventListener("resize", updateVisibleProjects);
+    const titleText = "PROJECTS";
+    const letters: HTMLSpanElement[] = [];
+
+    titleElement.innerHTML = "";
+    const titleWrapper = document.createElement("div");
+    titleWrapper.style.display = "inline-flex";
+    titleWrapper.style.gap = "0";
+
+    titleText.split("").forEach((char) => {
+      const span = document.createElement("span");
+      span.className = "text-4xl sm:text-5xl md:text-6xl font-extrabold";
+
+      const letterSpan = document.createElement("span");
+      if (char === " ") {
+        letterSpan.innerHTML = "&nbsp;";
+        letterSpan.classList.add("mx-2");
+      } else {
+        letterSpan.textContent = char;
+      }
+
+      letterSpan.style.display = "inline-block";
+      letterSpan.style.transition = "transform 0.2s ease-out";
+      letterSpan.style.color = "#ffffff";
+
+      span.appendChild(letterSpan);
+      titleWrapper.appendChild(span);
+      letters.push(letterSpan);
+    });
+
+    titleElement.appendChild(titleWrapper);
+    setTitleLetters(letters);
+
+    // Glitch in animation
+    setTimeout(() => {
+      titleWrapper.classList.add("glitch-in");
+    }, 300);
   }, []);
 
   useEffect(() => {
-    setCurrentIndex(0);
-  }, [currentFilter]);
-
-  useEffect(() => {
-    // Title letter hover animation
-    const title = titleRef.current;
-    if (!title) return;
-
-    const letters = title.querySelectorAll("span");
+    // Mouse-over effect for title
+    if (titleLetters.length === 0) return;
 
     const handleMouseMove = (e: MouseEvent) => {
-      letters.forEach((letter) => {
+      titleLetters.forEach((letter) => {
         const rect = letter.getBoundingClientRect();
         const letterX = rect.left + rect.width / 2;
         const letterY = rect.top + rect.height / 2;
@@ -63,21 +66,21 @@ export default function Projects() {
         if (distance < 80) {
           const angle = Math.atan2(distY, distX);
           const offset = (80 - distance) / 3;
-          (letter as HTMLElement).style.transform = `translate(${-Math.cos(angle) * offset}px, ${-Math.sin(angle) * offset}px)`;
+          letter.style.transform = `translate(${-Math.cos(angle) * offset}px, ${-Math.sin(angle) * offset}px)`;
         } else {
-          (letter as HTMLElement).style.transform = "translate(0, 0)";
+          letter.style.transform = "translate(0, 0)";
         }
       });
     };
 
     document.addEventListener("mousemove", handleMouseMove);
     return () => document.removeEventListener("mousemove", handleMouseMove);
-  }, []);
+  }, [titleLetters]);
 
   useEffect(() => {
     // Background activation
     const updateActiveBackground = () => {
-      const section = document.querySelector(".projects-bg");
+      const section = document.querySelector(".home-bg");
       if (section) {
         section.classList.add("active");
       }
@@ -88,207 +91,134 @@ export default function Projects() {
     return () => window.removeEventListener("scroll", updateActiveBackground);
   }, []);
 
-
-  const nextSlide = () => {
-    const maxIndex = Math.max(0, filteredProjects.length - visibleProjects);
-    if (currentIndex < maxIndex) {
-      setCurrentIndex(currentIndex + 1);
-    } else {
-      setCurrentIndex(0);
-    }
-  };
-
-  const prevSlide = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1);
-    } else {
-      const maxIndex = Math.max(0, filteredProjects.length - visibleProjects);
-      setCurrentIndex(maxIndex);
-    }
-  };
-
-  const openProjectModal = (project: Project) => {
+  const handleProjectClick = (project: Project) => {
     setSelectedProject(project);
-    setIsModalOpen(true);
   };
 
-  const closeProjectModal = () => {
-    setIsModalOpen(false);
+  const closeModal = () => {
     setSelectedProject(null);
   };
 
-  const openImageViewer = (imageSrc: string, index: number, imageList: string[]) => {
-    setImageViewerSrc(imageSrc);
-    setImageViewerIndex(index);
-    setImageViewerList(imageList);
-    setIsImageViewerOpen(true);
-  };
-
-  const nextImage = () => {
-    if (imageViewerIndex < imageViewerList.length - 1) {
-      const newIndex = imageViewerIndex + 1;
-      setImageViewerIndex(newIndex);
-      setImageViewerSrc(imageViewerList[newIndex]);
-    }
-  };
-
-  const prevImage = () => {
-    if (imageViewerIndex > 0) {
-      const newIndex = imageViewerIndex - 1;
-      setImageViewerIndex(newIndex);
-      setImageViewerSrc(imageViewerList[newIndex]);
-    }
-  };
-
-  const maxIndex = Math.max(0, filteredProjects.length - visibleProjects);
-  const showArrows = filteredProjects.length > visibleProjects;
-
   return (
     <>
-      <Helmet>
-        <title>Projects - Nicholas Burgo</title>
-        <meta
-          name="description"
-          content="View Nicholas Burgo's portfolio projects including full-stack applications, game development, and database systems."
-        />
-      </Helmet>
       <section
-        id="projects"
-        className="section-bg projects-bg min-h-screen px-6 lg:px-12 pt-20 pb-16 relative z-10"
+        className="section-bg home-bg min-h-screen flex flex-col items-center px-4 py-20 sm:py-32 relative"
       >
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-8">
-            <h3
-              id="projects-title"
-              ref={titleRef}
-              className="text-5xl md:text-6xl font-black mb-4 text-white animate-fade-in-up"
-            >
-              <span>M</span>
-              <span>y</span>
-              <span>&nbsp;</span>
-              <span>P</span>
-              <span>r</span>
-              <span>o</span>
-              <span>j</span>
-              <span>e</span>
-              <span>c</span>
-              <span>t</span>
-              <span>s</span>
-            </h3>
+        <div className="w-full max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h1 ref={titleRef} className="flex justify-center gap-0 mb-8"></h1>
+            <p className="text-white/70 text-lg sm:text-xl tracking-wide">
+              A collection of my work and projects
+            </p>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-4 mb-8 animate-fade-in-up animation-delay-600">
-            <button
-              className={`filter-btn ${currentFilter === "all" ? "active" : ""}`}
-              onClick={() => setCurrentFilter("all")}
-            >
-              <i className="fas fa-th-large mr-2"></i>All Projects
-            </button>
-            <button
-              className={`filter-btn ${currentFilter === "fullstack" ? "active" : ""}`}
-              onClick={() => setCurrentFilter("fullstack")}
-            >
-              <i className="fas fa-code mr-2"></i>Full Stack
-            </button>
-            <button
-              className={`filter-btn ${currentFilter === "gamedev" ? "active" : ""}`}
-              onClick={() => setCurrentFilter("gamedev")}
-            >
-              <i className="fas fa-gamepad mr-2"></i>Game Dev
-            </button>
-            <button
-              className={`filter-btn ${currentFilter === "database" ? "active" : ""}`}
-              onClick={() => setCurrentFilter("database")}
-            >
-              <i className="fas fa-database mr-2"></i>Database
-            </button>
-            <button
-              className={`filter-btn ${currentFilter === "frontend" ? "active" : ""}`}
-              onClick={() => setCurrentFilter("frontend")}
-            >
-              <i className="fas fa-palette mr-2"></i>Frontend
-            </button>
-          </div>
-
-          <div className="relative mt-4">
-            {showArrows && (
-              <>
-                <button
-                  id="carousel-prev"
-                  className={`carousel-nav carousel-nav-left ${currentIndex === 0 ? "hidden" : ""}`}
-                  onClick={prevSlide}
-                  aria-label="Previous projects"
-                >
-                  <i className="fas fa-chevron-left"></i>
-                </button>
-                <button
-                  id="carousel-next"
-                  className={`carousel-nav carousel-nav-right ${currentIndex >= maxIndex ? "hidden" : ""}`}
-                  onClick={nextSlide}
-                  aria-label="Next projects"
-                >
-                  <i className="fas fa-chevron-right"></i>
-                </button>
-              </>
-            )}
-
-            <div className="carousel-container">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            {projectData.map((project, index) => (
               <div
-                className="carousel-track"
+                key={index}
+                className="project-card p-6 rounded-2xl cursor-pointer transform transition-all duration-300 hover:scale-105"
+                onClick={() => handleProjectClick(project)}
                 style={{
-                  transform: `translateX(-${currentIndex * (100 / visibleProjects)}%)`,
+                  animationDelay: `${index * 0.1}s`,
                 }}
               >
-                {filteredProjects.map((project, index) => (
-                  <div
-                    key={index}
-                    onClick={() => openProjectModal(project)}
-                    className="project-card p-6 rounded-3xl opacity-0 animate-scale-in"
-                    style={{ animationDelay: `${index * 0.1}s` }}
-                  >
-                    {project.thumbnail ? (
-                      <img
-                        src={project.thumbnail}
-                        alt={project.title}
-                        className="w-full h-48 object-cover rounded-2xl mb-6 border border-white/20"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="w-full h-48 bg-gradient-to-br from-blue-500/20 to-purple-600/20 rounded-2xl mb-6 border border-white/20 flex items-center justify-center">
-                        <i className="fas fa-code text-6xl text-blue-400"></i>
-                      </div>
-                    )}
-                    <h3 className="text-2xl font-bold text-white mb-4 h-16 flex items-center">
-                      {project.title}
-                    </h3>
-                    <p className="text-white/90 text-sm leading-relaxed font-light">
-                      {project.desc}
-                    </p>
+                {project.thumbnail ? (
+                  <img
+                    src={project.thumbnail}
+                    alt={project.title}
+                    className="w-full h-48 object-cover rounded-xl mb-4 border border-white/20"
+                  />
+                ) : (
+                  <div className="w-full h-48 bg-gradient-to-br from-[#4fc3f7]/20 to-[#4fc3f7]/5 rounded-xl mb-4 border border-white/20 flex items-center justify-center">
+                    <span className="text-4xl text-[#4fc3f7]/40">📁</span>
                   </div>
-                ))}
+                )}
+                <h3 className="text-xl sm:text-2xl font-bold text-white mb-3">
+                  {project.title}
+                </h3>
+                <p className="text-white/80 text-sm sm:text-base mb-4 line-clamp-3">
+                  {project.desc}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {project.tech.map((tech, techIndex) => (
+                    <span
+                      key={techIndex}
+                      className="tech-tag text-xs sm:text-sm px-3 py-1"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <ProjectModal
-        project={selectedProject}
-        isOpen={isModalOpen}
-        onClose={closeProjectModal}
-        onImageClick={openImageViewer}
-      />
+      {/* Project Modal */}
+      {selectedProject && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          onClick={closeModal}
+        >
+          <div
+            className="bg-[#0a0f1a] border border-[#4fc3f7]/30 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-start mb-6">
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">
+                {selectedProject.title}
+              </h2>
+              <button
+                onClick={closeModal}
+                className="text-white/70 hover:text-white text-2xl transition-colors"
+              >
+                ×
+              </button>
+            </div>
 
-      <ImageViewer
-        imageSrc={imageViewerSrc}
-        imageList={imageViewerList}
-        currentIndex={imageViewerIndex}
-        isOpen={isImageViewerOpen}
-        onClose={() => setIsImageViewerOpen(false)}
-        onNext={nextImage}
-        onPrev={prevImage}
-      />
+            {selectedProject.thumbnail && (
+              <img
+                src={selectedProject.thumbnail}
+                alt={selectedProject.title}
+                className="w-full h-64 object-cover rounded-xl mb-6 border border-white/20"
+              />
+            )}
+
+            <div
+              className="text-white/80 mb-6 leading-relaxed"
+              dangerouslySetInnerHTML={{ __html: selectedProject.longDesc }}
+            />
+
+            <div className="flex flex-wrap gap-2 mb-6">
+              {selectedProject.tech.map((tech, techIndex) => (
+                <span
+                  key={techIndex}
+                  className="tech-tag text-sm px-3 py-1"
+                >
+                  {tech}
+                </span>
+              ))}
+            </div>
+
+            {selectedProject.links.length > 0 && (
+              <div className="flex gap-4">
+                {selectedProject.links.map((link, linkIndex) => (
+                  <a
+                    key={linkIndex}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 bg-[#4fc3f7]/20 hover:bg-[#4fc3f7]/30 border border-[#4fc3f7]/40 rounded-lg text-white transition-colors"
+                  >
+                    {link.type === "github" ? "GitHub" : "Demo"}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }
-

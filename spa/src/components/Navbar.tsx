@@ -1,109 +1,119 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { transitionState } from "./ParticleBackground";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 export default function Navbar() {
+  const navRef = useRef<HTMLDivElement>(null);
+  const [navLetters, setNavLetters] = useState<HTMLSpanElement[]>([]);
   const location = useLocation();
-  const navigate = useNavigate();
 
-  const isActive = (path: string) => {
-    return location.pathname === path;
+  const navItems = [
+    { label: "HOME", href: "/", isRoute: true },
+    { label: "PROJECTS", href: "/projects", isRoute: true },
+    { label: "ABOUT ME", href: "#about", isRoute: false },
+    { label: "CONTACT", href: "#contact", isRoute: false },
+  ];
+
+  useEffect(() => {
+    const navElement = navRef.current;
+    if (!navElement) return;
+
+    const letters: HTMLSpanElement[] = [];
+    const spans = navElement.querySelectorAll<HTMLSpanElement>(".nav-letter");
+    spans.forEach((span) => letters.push(span));
+    setNavLetters(letters);
+
+    // Glitch in animation with delay
+    setTimeout(() => {
+      navElement.classList.add("glitch-in");
+    }, 800);
+  }, []);
+
+  useEffect(() => {
+    if (navLetters.length === 0) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      navLetters.forEach((letter) => {
+        const rect = letter.getBoundingClientRect();
+        const letterX = rect.left + rect.width / 2;
+        const letterY = rect.top + rect.height / 2;
+
+        const distX = e.clientX - letterX;
+        const distY = e.clientY - letterY;
+        const distance = Math.sqrt(distX ** 2 + distY ** 2);
+
+        if (distance < 60) {
+          const angle = Math.atan2(distY, distX);
+          const offset = (60 - distance) / 4;
+          letter.style.transform = `translate(${-Math.cos(angle) * offset}px, ${-Math.sin(angle) * offset}px)`;
+        } else {
+          letter.style.transform = "translate(0, 0)";
+        }
+      });
+    };
+
+    document.addEventListener("mousemove", handleMouseMove);
+    return () => document.removeEventListener("mousemove", handleMouseMove);
+  }, [navLetters]);
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string, isRoute: boolean) => {
+    if (!isRoute) {
+      e.preventDefault();
+      const element = document.querySelector(href);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth" });
+      }
+    }
   };
 
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
-    // Only intercept if we're on home page and navigating away
-    if (location.pathname === "/" && path !== "/") {
-      e.preventDefault();
-      
-      // Trigger collapse animation
-      transitionState.setIsTransitioning(true);
-      
-      // Dispatch event to start collapse
-      window.dispatchEvent(new CustomEvent('startCollapse', { detail: { targetPath: path } }));
-      
-      // Wait for collapse to complete, then navigate
-      let checkCount = 0;
-      const maxChecks = 300; // ~5 seconds max at 60fps
-      const checkCollapse = () => {
-        checkCount++;
-        if (!transitionState.isTransitioning || checkCount >= maxChecks) {
-          // Collapse complete or timeout, now navigate
-          if (checkCount >= maxChecks) {
-            // Force reset on timeout
-            transitionState.setIsTransitioning(false);
-          }
-          navigate(path);
-        } else {
-          // Still collapsing, check again
-          requestAnimationFrame(checkCollapse);
-        }
-      };
-      
-      // Start checking after a brief delay to let collapse start
-      setTimeout(() => {
-        requestAnimationFrame(checkCollapse);
-      }, 50);
-    }
-    // Otherwise let normal navigation happen
+  const renderNavItem = (label: string) => {
+    return label.split("").map((char, i) => (
+      <span
+        key={i}
+        className="nav-letter inline-block transition-transform duration-200 ease-out"
+        style={{ transitionProperty: "transform" }}
+      >
+        {char === " " ? "\u00A0" : char}
+      </span>
+    ));
   };
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50 px-6 py-4 flex items-center justify-center">
-      <nav className="flex items-center justify-center gap-8 text-md font-bold text-white/90 bg-white/10 backdrop-filter blur-20px border border-white/20 rounded-full px-8 py-3 shadow-xl min-w-[340px] w-auto max-w-2xl">
-        <div className="flex gap-8">
-          <Link
-            to="/"
-            onClick={(e) => handleNavClick(e, "/")}
-            className={`transition-all duration-300 hover:scale-105 ${
-              isActive("/") ? "text-blue-300 scale-105" : "hover:text-blue-300"
-            }`}
-            aria-current={isActive("/") ? "page" : undefined}
-          >
-            Home
-          </Link>
-          <Link
-            to="/blog"
-            onClick={(e) => handleNavClick(e, "/blog")}
-            className={`transition-all duration-300 hover:scale-105 ${
-              isActive("/blog") || location.pathname.startsWith("/blog/") ? "text-blue-300 scale-105" : "hover:text-blue-300"
-            }`}
-            aria-current={isActive("/blog") || location.pathname.startsWith("/blog/") ? "page" : undefined}
-          >
-            Blog
-          </Link>
-          <Link
-            to="/projects"
-            onClick={(e) => handleNavClick(e, "/projects")}
-            className={`transition-all duration-300 hover:scale-105 ${
-              isActive("/projects") ? "text-blue-300 scale-105" : "hover:text-blue-300"
-            }`}
-            aria-current={isActive("/projects") ? "page" : undefined}
-          >
-            Projects
-          </Link>
-          <Link
-            to="/about"
-            onClick={(e) => handleNavClick(e, "/about")}
-            className={`transition-all duration-300 hover:scale-105 ${
-              isActive("/about") ? "text-blue-300 scale-105" : "hover:text-blue-300"
-            }`}
-            aria-current={isActive("/about") ? "page" : undefined}
-          >
-            About
-          </Link>
-          <Link
-            to="/contact"
-            onClick={(e) => handleNavClick(e, "/contact")}
-            className={`transition-all duration-300 hover:scale-105 ${
-              isActive("/contact") ? "text-blue-300 scale-105" : "hover:text-blue-300"
-            }`}
-            aria-current={isActive("/contact") ? "page" : undefined}
-          >
-            Contact
-          </Link>
-        </div>
-      </nav>
-    </header>
+    <nav
+      ref={navRef}
+      className="fixed bottom-8 sm:bottom-8 left-1/2 -translate-x-1/2 z-50 opacity-0 px-2"
+      style={{ transform: "translateX(-50%)" }}
+    >
+      <div className="flex items-center gap-0.5 sm:gap-2 md:gap-4 whitespace-nowrap justify-center">
+        {navItems.map((item, index) => (
+          <div key={item.href} className="flex items-center shrink-0">
+            {item.isRoute ? (
+              <Link
+                to={item.href}
+                className={`nav-link group relative px-0.5 sm:px-2 md:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold tracking-[0.05em] sm:tracking-[0.15em] md:tracking-[0.2em] transition-colors duration-300 ${
+                  location.pathname === item.href
+                    ? "text-[#4fc3f7]"
+                    : "text-white/70 hover:text-white"
+                }`}
+              >
+                <span className="relative z-10">{renderNavItem(item.label)}</span>
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-0 h-[1px] bg-[#4fc3f7] group-hover:w-3/4 transition-all duration-300 shadow-[0_0_8px_#4fc3f7]" />
+              </Link>
+            ) : (
+              <a
+                href={item.href}
+                onClick={(e) => handleNavClick(e, item.href, item.isRoute)}
+                className="nav-link group relative px-0.5 sm:px-2 md:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold tracking-[0.05em] sm:tracking-[0.15em] md:tracking-[0.2em] text-white/70 hover:text-white transition-colors duration-300"
+              >
+                <span className="relative z-10">{renderNavItem(item.label)}</span>
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-0 h-[1px] bg-[#4fc3f7] group-hover:w-3/4 transition-all duration-300 shadow-[0_0_8px_#4fc3f7]" />
+              </a>
+            )}
+            {index < navItems.length - 1 && (
+              <span className="text-[#4fc3f7]/40 text-[7px] sm:text-xs mx-0.5 sm:mx-1 md:mx-2">◆</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </nav>
   );
 }
-
-
